@@ -88,10 +88,16 @@ const sendReminderToOne = async ({ name, email, dueDateStr }) => {
     }
 };
 
+const IS_TUITION_REMINDER_ENABLED = process.env.ENABLE_CHIEN_BINH_K_TUITION_CRON === 'true';
+
 // =====================
 // HÀM GỬI CHO TOÀN BỘ DANH SÁCH TỪ DB (MỖI NGÀY)
 // =====================
 const sendTuitionReminders = async () => {
+    if (!IS_TUITION_REMINDER_ENABLED) {
+        console.log('⛔ Đã chặn gửi email nhắc học phí Chiến Binh K (ENABLE_CHIEN_BINH_K_TUITION_CRON !== "true").');
+        return { skipped: true, reason: 'disabled' };
+    }
     console.log(`📧 [${new Date().toLocaleString('vi-VN')}] Bắt đầu kiểm tra và gửi email nhắc học phí Chiến Binh K (nhắc trước 7 ngày)...`);
     try {
         const productId = '69b41576d7cca79b3233e217'; // ID Hành trình chiến binh K
@@ -141,14 +147,17 @@ const sendTuitionReminders = async () => {
 };
 
 // =====================
-// CRON: chạy hàng ngày lúc 8:00 sáng
-// Cú pháp: '0 8 * * *' = 08:00 mỗi ngày
+// CRON: chạy hàng ngày lúc 8:00 sáng (đã tạm tắt mặc định từ 02/12/2026)
+// Chỉ chạy khi bật biến môi trường ENABLE_CHIEN_BINH_K_TUITION_CRON=true
 // =====================
-cron.schedule('0 8 * * *', sendTuitionReminders, {
-    timezone: 'Asia/Ho_Chi_Minh',
-});
-
-console.log('⏰ Cron nhắc học phí Chiến Binh K đã được đăng ký (Chạy hàng ngày lúc 8:00)');
+if (IS_TUITION_REMINDER_ENABLED) {
+    cron.schedule('0 8 * * *', sendTuitionReminders, {
+        timezone: 'Asia/Ho_Chi_Minh',
+    });
+    console.log('⏰ Cron nhắc học phí Chiến Binh K đã được đăng ký (Chạy hàng ngày lúc 8:00)');
+} else {
+    console.log('⛔ Cron nhắc học phí Chiến Binh K đang TẮT (không tự động gửi lúc 8:00).');
+}
 
 // Export để có thể gọi thủ công qua API
 module.exports = { sendTuitionReminders };
