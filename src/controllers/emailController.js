@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { isEmailEnabled } = require('../library/Mail/disableEmails');
 const EmailLog = require('../models/EmailLog.model');
 const Contact = require('../models/contact.model');
 const { htmlToText } = require('html-to-text');
@@ -32,6 +33,15 @@ transporter.verify((error) => {
 // HÀM GỬI EMAIL
 // ======================
 const sendEmailToContact = async (req, res) => {
+  if (!isEmailEnabled()) {
+    console.log(`[EMAIL_DISABLED] Chặn POST /emailmaketing/send → to="${req.body?.to || ''}"`);
+    return res.status(200).json({
+      success: false,
+      disabled: true,
+      message: "Chức năng gửi email trên hệ thống CRM đang tạm tắt",
+    });
+  }
+
   try {
     const { 
       to,                    // Email người nhận (bắt buộc)

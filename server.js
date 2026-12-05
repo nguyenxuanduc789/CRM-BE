@@ -1,17 +1,18 @@
+const { isEmailEnabled } = require("./src/library/Mail/disableEmails");
 const app = require("./src/app");
 const PORT = process.env.PORT || 3056;
 const { Server, Socket } = require("socket.io");
 const SocketService = require("./src/services/socket.service");
 // const cron = require('./src/cron/cron_find_person')
 
-// Đã tạm tắt cron tự động nhắc học phí Chiến Binh K (02/12/2026)
-// require('./src/cron/cron_remind_tuition');
-
-// Khởi động cron nhắc thanh toán trả góp
-require('./src/cron/cron_remind_installment');
-
-// Khởi động cron nhắc hết hạn MB4200/MBVIP
-require('./src/cron/cron_remind_expiry');
+// Toàn bộ cron gửi email (nhắc học phí, trả góp, hết hạn) đã được tắt mặc định (05/12/2026).
+// Chỉ chạy lại khi đặt biến môi trường ENABLE_CRM_EMAILS=true.
+if (isEmailEnabled()) {
+  require('./src/cron/cron_remind_installment');
+  require('./src/cron/cron_remind_expiry');
+} else {
+  console.log('⏸️ [CRM-BE] Đã tắt toàn bộ cron gửi email (tuition / installment / expiry).');
+}
 
 // app.use((req,res,next)=>{
 //     res.io=io;

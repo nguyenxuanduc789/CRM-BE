@@ -1,4 +1,5 @@
 require("dotenv").config();
+const { isEmailEnabled } = require("./library/Mail/disableEmails");
 const express = require("express");
 const morgan = require("morgan");
 const compression = require("compression");
@@ -875,6 +876,11 @@ app.post('/api/public/landing-email', async (req, res) => {
       </div>
     </div>
   `;
+
+  if (!isEmailEnabled()) {
+    console.log(`[EMAIL_DISABLED] Bỏ qua landing-email cho ${name} — ${phone}`);
+    return res.status(200).json({ success: false, disabled: true, message: 'Chức năng gửi email trên CRM đang tạm tắt.' });
+  }
 
   try {
     await landingMailTransporter.sendMail({

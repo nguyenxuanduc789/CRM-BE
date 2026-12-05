@@ -1,5 +1,6 @@
 const cron = require("node-cron");
 const nodemailer = require("nodemailer");
+const { isEmailEnabled } = require("../library/Mail/disableEmails");
 const Pipeline = require("../models/pineline.model"); // Verify path
 const EmailLog = require("../models/EmailLog.model");
 const Contact = require("../models/contact.model"); // Ensure Contact schema is registered
@@ -129,6 +130,10 @@ const sendReminder = async ({ email, name, courseName, amount, expectedDate, ins
 // LÔGIC KIỂM TRA VÀ GỬI
 // =====================
 const sendInstallmentReminders = async () => {
+  if (!isEmailEnabled()) {
+    console.log("⏸️ [EMAIL_DISABLED] Bỏ qua cron nhắc thanh toán trả góp (ENABLE_CRM_EMAILS != true).");
+    return { skipped: true };
+  }
   console.log(`📧 [${new Date().toLocaleString("vi-VN")}] Bắt đầu gửi email nhắc thanh toán trả góp...`);
 
   try {
@@ -220,12 +225,15 @@ const sendInstallmentReminders = async () => {
 };
 
 // =====================
-// CRON: chạy mỗi ngày lúc 19:08
+// CRON: chạy mỗi ngày lúc 19:08 (chỉ bật khi ENABLE_CRM_EMAILS=true)
 // =====================
-cron.schedule("08 19 * * *", sendInstallmentReminders, {
-  timezone: "Asia/Ho_Chi_Minh",
-});
-
-console.log("⏰ Cron nhắc thanh toán trả góp đã được đăng ký (chạy 19:08 mỗi ngày)");
+if (isEmailEnabled()) {
+  cron.schedule("08 19 * * *", sendInstallmentReminders, {
+    timezone: "Asia/Ho_Chi_Minh",
+  });
+  console.log("⏰ Cron nhắc thanh toán trả góp đã được đăng ký (chạy 19:08 mỗi ngày)");
+} else {
+  console.log("⏸️ Cron nhắc thanh toán trả góp đang tạm tắt (ENABLE_CRM_EMAILS != true)");
+}
 
 module.exports = { sendInstallmentReminders };

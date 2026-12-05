@@ -1,5 +1,6 @@
 const cron = require("node-cron");
 const nodemailer = require("nodemailer");
+const { isEmailEnabled } = require("../library/Mail/disableEmails");
 const moment = require("moment");
 const Pipeline = require("../models/pineline.model");
 const EmailLog = require("../models/EmailLog.model");
@@ -94,6 +95,10 @@ const sendExpiryReminder = async ({ email, name, courseName, expiryDate, daysLef
 // LÔGIC KIỂM TRA VÀ GỬI
 // =====================
 const sendExpiryReminders = async () => {
+  if (!isEmailEnabled()) {
+    console.log("⏸️ [EMAIL_DISABLED] Bỏ qua cron nhắc hết hạn MB4200/MBVIP (ENABLE_CRM_EMAILS != true).");
+    return { skipped: true };
+  }
   console.log(`📧 [${new Date().toLocaleString("vi-VN")}] Bắt đầu kiểm tra nhắc hết hạn (MB4200/MBVIP)...`);
 
   try {
@@ -196,12 +201,15 @@ const sendExpiryReminders = async () => {
 };
 
 // =====================
-// CRON: chạy mỗi ngày lúc 08:00 sáng
+// CRON: chạy mỗi ngày lúc 08:00 sáng (chỉ bật khi ENABLE_CRM_EMAILS=true)
 // =====================
-cron.schedule("00 08 * * *", sendExpiryReminders, {
-  timezone: "Asia/Ho_Chi_Minh",
-});
-
-console.log("⏰ Cron nhắc hết hạn (MB4200/MBVIP) đã được đăng ký (chạy 08:00 mỗi ngày)");
+if (isEmailEnabled()) {
+  cron.schedule("00 08 * * *", sendExpiryReminders, {
+    timezone: "Asia/Ho_Chi_Minh",
+  });
+  console.log("⏰ Cron nhắc hết hạn (MB4200/MBVIP) đã được đăng ký (chạy 08:00 mỗi ngày)");
+} else {
+  console.log("⏸️ Cron nhắc hết hạn (MB4200/MBVIP) đang tạm tắt (ENABLE_CRM_EMAILS != true)");
+}
 
 module.exports = { sendExpiryReminders };
